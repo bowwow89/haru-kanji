@@ -851,9 +851,21 @@ function examResult(){
     (retry.length?testButton('retry','힌트·오답 다시 풀기',remaining?'plain':'btn'):'')+
     '<button class="plain" data-tab="review">오답장 보기</button>'+testButton('menu','다른 테스트 선택')+'</div></section>';
 }
+function writingMatches(text){
+  if(!text.trim())return '';
+  const matches=searchCards(text,entries);
+  if(!matches.length)return '<p role="status">검색 결과가 없어요.</p>';
+  const buttons=matches.slice(0,8).map(item=>
+    '<button class="dict-card" data-write="'+html(item.kanji)+'" data-lookup><span class="dict-glyph" lang="ja">'+html(item.kanji)+'</span><strong>'+html(item.name)+'</strong></button>');
+  return '<div class="dict-grid">'+buttons.join('')+'</div>'+(matches.length>8?'<p class="sub">처음 8개 결과입니다. 검색어를 더 입력해 주세요.</p>':'');
+}
+function writingFinder(){
+  return '<section class="panel"><h2><label for="writing-query">한자 찾아 쓰기</label></h2><div class="search-wrap">'+icon('search')+
+    '<input id="writing-query" type="search" enterkeyhint="go" placeholder="한자 또는 훈음 (예: 日, 날 일)" autocomplete="off" aria-controls="writing-results"></div><div id="writing-results"></div></section>';
+}
 function testPage(){
   const scopeName=level==='all'?'전체 급수':level;
-  if(!exam)return '<section class="panel test-panel"><div class="test-meta">'+html(scopeName)+' · 유형별 10문제</div><h2>어떤 방식으로 풀까요?</h2><div class="test-kinds">'+
+  if(!exam)return writingFinder()+'<section class="panel test-panel"><div class="test-meta">'+html(scopeName)+' · 유형별 10문제</div><h2>어떤 방식으로 풀까요?</h2><div class="test-kinds">'+
     Object.entries(examKinds).map(([kind,[title,desc]])=>'<button class="test-kind" data-exam="start" data-kind="'+kind+'"><strong>'+title+'</strong><span>'+desc+'</span>'+icon('right')+'</button>').join('')+'</div></section>';
   const q=exam.questions[exam.index];
   if(!q)return examResult();
@@ -1314,14 +1326,17 @@ function study(){
   const item=byId.get(current);
   return reviewPanel(true)+'<div class="layout"><div class="stack">'+(scope?'<div class="scope"><span>'+html(scope)+' · '+number(deck.length)+'자</span><button class="more" data-act="full">급수 목록으로</button></div>':'')+card(item)+examples(item)+examplePanel(item)+extra(item)+'</div>'+sidebar(item)+'</div>';
 }
-function findResults(){
-  const q=fold(query.trim());
-  if(!q){results=pool;return;}
-  if(/^\d+$/.test(q)){const e=byId.get(Number(q));results=e && poolIds.has(e.id)?[e]:[];return;}
+function searchCards(text,cards){
+  const q=fold(text.trim());
+  if(!q)return cards;
+  if(/^\d+$/.test(q)){const e=byId.get(Number(q));return e && cards.includes(e)?[e]:[];}
   const terms=q.split(/\s+/);
-  const exact=pool.find(e=>e.kanji===q);
-  results=pool.filter(e=>terms.every(t=>e.searchText.includes(t)));
-  if(exact)results=[exact,...results.filter(e=>e!==exact)];
+  const matches=cards.filter(e=>terms.every(t=>e.searchText.includes(t)));
+  const exact=matches.find(e=>e.kanji===q)||matches.find(e=>fold(e.name)===q);
+  return exact?[exact,...matches.filter(e=>e!==exact)]:matches;
+}
+function findResults(){
+  results=searchCards(query,pool);
 }
 function dictionaryCard(item) {
   return '<button class="dict-card" data-open="'+item.id+'"><span class="dict-glyph" lang="ja">'+html(item.kanji)+'</span><span><strong>'+html(item.name)+'</strong><small>No. '+serial(item.id)+(progress.learned.includes(item.id)?' · 익힘':'')+'</small></span></button>';
@@ -1416,6 +1431,9 @@ $('#quick-search').addEventListener('submit',e=>{
   e.currentTarget.reset();goTab('dictionary');$('#query').focus();
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='writing-query'){
+    $('#writing-results').innerHTML=writingMatches(e.target.value);return;
+  }
   if(e.target.id!=='query')return;
   query=e.target.value;page=0;findResults();$('#results').innerHTML=resultList();
 });
@@ -1425,6 +1443,9 @@ $('#speech-rate').addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(document.getElementById("pen-dialog")?.open||!ready||e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.target.id==='writing-query'&&e.key==='Enter'){
+    e.preventDefault();$('#writing-results [data-write]')?.click();return;
+  }
   if(e.target.id==='query'&&e.key==='Enter'&&results.length){e.preventDefault();$('#results .dict-card')?.click();return;}
   if(e.target.closest('input,textarea,select,[contenteditable="true"]')||mode!=='study')return;
   const key=e.key.toLowerCase(),item=byId.get(current);
@@ -1637,14 +1658,24 @@ async function start(ch){
 function show(ch,button){
   if(!ch)return;
   owner=button;testing=button.hasAttribute('data-exam-pen');dialog.classList.toggle('pen-test',testing);
-  el('finish').textContent=testing?'문제로 돌아가기':'카드로 돌아가기';
+  el('finish').textContent=testing?'문제로 돌아가기':button.hasAttribute('data-lookup')?'검색 결과로 돌아가기':'카드로 돌아가기';
   dialog.showModal();start(ch);
 }
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-write]');
-  if(btn&&!dialog.open)show(btn.dataset.write,btn);
+  if(btn&&!dialog.open){
+    if(btn.hasAttribute('data-lookup'))history.pushState({writingLookup:btn.dataset.write},'');
+    show(btn.dataset.write,btn);
+  }
 });
-dialog.addEventListener('close',()=>{attempt++;request?.abort();resetInput();hintAnimation?.cancel();clearTimeout(traceHintTimer);if(owner?.isConnected)owner.focus({preventScroll:true});else if(testing)document.querySelector('[data-exam="next"]')?.focus({preventScroll:true});});
+window.addEventListener('popstate',()=>{
+  if(dialog.open&&owner?.hasAttribute('data-lookup')&&!history.state?.writingLookup)dialog.close();
+  else if(!dialog.open&&history.state?.writingLookup){
+    const button=Array.from(document.querySelectorAll('[data-lookup]')).find(b=>b.dataset.write===history.state.writingLookup);
+    if(button)show(button.dataset.write,button);
+  }
+});
+dialog.addEventListener('close',()=>{if(owner?.hasAttribute('data-lookup')&&history.state?.writingLookup)history.back();attempt++;request?.abort();resetInput();hintAnimation?.cancel();clearTimeout(traceHintTimer);if(owner?.isConnected)owner.focus({preventScroll:true});else if(testing)document.querySelector('[data-exam="next"]')?.focus({preventScroll:true});});
 el('close').onclick=el('finish').onclick=()=>dialog.close();
 el('reset').onclick=()=>start(character);
 el('hint').onclick=()=>{
