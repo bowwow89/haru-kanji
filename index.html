@@ -783,6 +783,8 @@ function trackQuestion(q,status){
     }
     const record={kind,term,reading:q.reading||'',meaning:q.w?.ko||'',card:q.card.id,
       grade:q.grade||level,sample:q.sample?.[0]||'',due:today(reviewIntervals[0]),step:0,status};
+    // Extra practice must not push today's pending review out of the queue.
+    if(old&&exam.kind!=='review'&&old.due<=today())record.due=old.due;
     if(old)Object.assign(old,record);else p.mistakes.push(record);
   });
 }
@@ -842,9 +844,11 @@ function startDueReview(){
 function examResult(){
   const counts=status=>exam.answers.filter(a=>a.status===status).length;
   const retry=exam.questions.filter((_,i)=>exam.answers[i].status!=='correct');
+  const date=today(),remaining=exam.kind==='review'?reviewRecords().filter(m=>m.due<=date).length:0;
   return '<section class="panel test-panel"><h2>테스트 결과</h2><p class="test-score">'+counts('correct')+' <small>/ '+exam.questions.length+'문제 스스로 정답</small></p>'+
     '<p class="sub">힌트로 완성 '+counts('assisted')+'개 · 다시 볼 문제 '+(counts('wrong')+counts('skip'))+'개</p><div class="test-actions">'+
-    (retry.length?testButton('retry','힌트·오답 다시 풀기','btn'):'')+
+    (remaining?testButton('next-due','남은 복습 이어서 ('+remaining+'개)','btn'):'')+
+    (retry.length?testButton('retry','힌트·오답 다시 풀기',remaining?'plain':'btn'):'')+
     '<button class="plain" data-tab="review">오답장 보기</button>'+testButton('menu','다른 테스트 선택')+'</div></section>';
 }
 function testPage(){
@@ -887,6 +891,7 @@ function examAction(btn){
   if(action==='due'&&['home','study','review'].includes(mode)){startDueReview();return;}
   if(action==='more-notes'&&mode==='review'){notebookLimit+=12;render();return;}
   if(mode!=='test')return;
+  if(action==='next-due'&&exam?.kind==='review'&&exam.index>=exam.questions.length){startDueReview();return;}
   const q=exam?.questions[exam.index];
   if(action==='start'&&Object.hasOwn(examKinds,btn.dataset.kind))exam=makeExam(btn.dataset.kind);
   else if(action==='menu')exam=null;
