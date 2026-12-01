@@ -1508,7 +1508,15 @@ function measureStroke(points, count = 21) {
   return {length, samples};
 }
 function strokeFits(ink, guide) {
-  const a = measureStroke(ink), b = measureStroke(guide);
+  // Suppress small alternating touch offsets without moving the endpoints.
+  // Keep corners and sparse samples intact when smoothing would shift them far.
+  const filtered = ink.map((point, i) => {
+    if (i === 0 || i === ink.length-1) return point;
+    const dx = (ink[i-1][0] + ink[i+1][0] - 2*point[0]) / 4;
+    const dy = (ink[i-1][1] + ink[i+1][1] - 2*point[1]) / 4;
+    return Math.hypot(dx,dy) <= 1.25 ? [point[0]+dx,point[1]+dy] : point;
+  });
+  const a = measureStroke(filtered), b = measureStroke(guide);
   if (!a || !b || a.length < Math.max(1.2, b.length*.48) || a.length > b.length*1.85 + 2) return false;
   const last=b.samples.length-1, gap=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
   const endpointTolerance=Math.min(13,4.5+b.length*.22);
