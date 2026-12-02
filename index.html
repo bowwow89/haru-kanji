@@ -1420,6 +1420,8 @@ function study(){
   return reviewPanel(true)+'<div class="layout"><div class="stack">'+(scope?'<div class="scope"><span>'+html(scope)+' · '+number(deck.length)+'자</span><button class="more" data-act="full">급수 목록으로</button></div>':'')+card(item)+examples(item)+examplePanel(item)+extra(item)+'</div>'+sidebar(item)+'</div>';
 }
 function searchCards(text,cards){
+  const syllable=text.replace(/\s+/g,'');
+  if(/^[가-힣]$/.test(syllable))return cards.filter(card=>card.name.trim().split(/\s+/).pop()===syllable);
   const q=fold(text.trim());
   if(!q)return cards;
   if(/^\d+$/.test(q)){const e=byId.get(Number(q));return e && cards.includes(e)?[e]:[];}
