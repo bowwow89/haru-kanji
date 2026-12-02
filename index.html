@@ -1520,8 +1520,15 @@ document.addEventListener('click',e=>{
   if(btn.dataset.act)act(btn.dataset.act);
 });
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
+// Let the IME handle Enter, but ignore its implicit form submission.
+const quickInput=$('#quick-search input');
+let quickImeEnter=false;
+quickInput.addEventListener('keydown',e=>{
+  quickImeEnter=e.key==='Enter'&&(e.isComposing||e.keyCode===229);
+});
+for(const type of ['keyup','blur'])quickInput.addEventListener(type,()=>{quickImeEnter=false;});
 $('#quick-search').addEventListener('submit',e=>{
-  e.preventDefault();if(!ready)return;
+  e.preventDefault();if(!ready||quickImeEnter)return;
   query=e.currentTarget.querySelector('input').value.trim();page=0;
   e.currentTarget.reset();goTab('dictionary');$('#query').focus();
 });
