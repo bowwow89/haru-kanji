@@ -855,12 +855,24 @@ function examResult(){
     '<button class="plain" data-tab="review">오답장 보기</button>'+testButton('menu','다른 테스트 선택')+'</div></section>';
 }
 function writingMatches(text){
-  if(!text.trim())return '';
-  const matches=searchCards(text,entries);
+  const query=fold(text.trim()).replace(/\s+/g,'');
+  if(!query)return '';
+  const exact=[], related=[];
+  for(const item of entries){
+    const name=item.name.trim(), compact=fold(name).replace(/\s+/g,'');
+    const sound=name.split(/\s+/).pop();
+    if(item.kanji===query||compact===query||sound===query){
+      exact.push(item);
+    }else if(fold(item.gloss).replace(/\s+/g,'')===query ||
+      [...item.on,...item.kun].some(reading=>fold(reading)===query)){
+      related.push(item);
+    }
+  }
+  const matches=exact.concat(related);
   if(!matches.length)return '<p role="status">검색 결과가 없어요.</p>';
-  const buttons=matches.slice(0,8).map(item=>
+  const buttons=matches.map(item=>
     '<button class="dict-card" data-write="'+html(item.kanji)+'" data-lookup><span class="dict-glyph" lang="ja">'+html(item.kanji)+'</span><strong>'+html(item.name)+'</strong></button>');
-  return '<div class="dict-grid">'+buttons.join('')+'</div>'+(matches.length>8?'<p class="sub">처음 8개 결과입니다. 검색어를 더 입력해 주세요.</p>':'');
+  return '<p class="sub" role="status">'+matches.length+'개 결과</p><div class="dict-grid">'+buttons.join('')+'</div>';
 }
 function writingFinder(){
   return '<section class="panel"><h2><label for="writing-query">한자 찾아 쓰기</label></h2><div class="search-wrap">'+icon('search')+
