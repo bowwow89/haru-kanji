@@ -123,6 +123,9 @@ details.panel summary{font-weight:700;padding:15px 23px}details.panel .detail-co
 .word-example-line{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .word-example p{margin:0}.word-example .sample-kana,.test-feedback .sample-kana{font-size:.86rem;color:var(--muted);margin:.15rem 0}
 .word-example .sample-ja,.test-cloze,.test-feedback .sample-ja{font-family:var(--jp);line-height:1.65}
+.exam-menu{display:grid;gap:16px;width:100%;max-width:760px;margin-inline:auto}
+.exam-menu>.panel{min-width:0;margin:0;padding:clamp(16px,3vw,28px)}
+.exam-menu h2{margin:0 0 12px}.exam-menu .sub{margin:8px 0 0}
 .test-panel{max-width:760px;padding:clamp(16px,4vw,36px);margin-inline:auto}
 .test-panel h2{font-size:clamp(1.5rem,4vw,2rem);line-height:1.4;margin:5px 0 12px}
 .test-meta,.test-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -194,7 +197,7 @@ details.panel summary{font-weight:700;padding:15px 23px}details.panel .detail-co
     <div class="page-heading">
       <div><div class="collection"><span class="red-line"></span><span id="collection">일본어 상용한자</span></div>
       <h1 id="heading" tabindex="-1">학습 홈</h1></div>
-      <form id="quick-search" role="search"><i data-icon="search"></i><input aria-label="한자 사전 검색" placeholder="한자, 뜻, 읽기 검색" type="search" autocomplete="off"><button class="keycap" aria-label="검색 실행">↵</button></form>
+      <form id="quick-search" role="search"><i data-icon="search"></i><input aria-label="한자 사전 검색" placeholder="사전에서 한자 찾기" type="search" autocomplete="off"><button class="keycap" aria-label="검색 실행">↵</button></form>
     </div>
     <section class="level-picker" aria-label="연습할 JLPT 급수"><div class="level-top"><strong>연습 급수</strong><span id="level-summary"></span></div>
       <div class="level-options" role="group" aria-label="급수 선택"><button type="button" data-level="all" aria-pressed="true">전체</button><button type="button" data-level="N5" aria-pressed="false">N5</button><button type="button" data-level="N4" aria-pressed="false">N4</button><button type="button" data-level="N3" aria-pressed="false">N3</button><button type="button" data-level="N2" aria-pressed="false">N2</button><button type="button" data-level="N1" aria-pressed="false">N1</button></div>
@@ -861,7 +864,7 @@ function writingMatches(text){
 }
 function writingFinder(){
   return '<section class="panel"><h2><label for="writing-query">한자 찾아 쓰기</label></h2><div class="search-wrap">'+icon('search')+
-    '<input id="writing-query" type="search" enterkeyhint="go" placeholder="한자 또는 훈음 (예: 日, 날 일)" autocomplete="off" aria-controls="writing-results"></div><div id="writing-results"></div></section>';
+    '<input id="writing-query" type="search" enterkeyhint="go" placeholder="쓰고 싶은 한자 입력 (예: 日, 날 일)" autocomplete="off" aria-controls="writing-results"></div><div id="writing-results"></div></section>';
 }
 const n4Words = [{"term":"正午","kana":"しょうご","meaning":"정오","examples":[["時計を見ると、ちょうど【正午】でした。","시계를 보니 마침 정오였어요."],["店は【正午】に開きます。","가게는 정오에 문을 열어요."]]},
   {"term":"音楽","kana":"おんがく","meaning":"음악","examples":[["妹は【音楽】を聞きながら絵をかいています。","여동생은 음악을 들으며 그림을 그리고 있어요."],["この店では小さな音で【音楽】が流れています。","이 가게에서는 작은 소리로 음악이 흘러나와요."]]},
@@ -941,8 +944,8 @@ document.addEventListener('click',e=>{
 
 function testPage(){
   const scopeName=level==='all'?'전체 급수':level;
-  if(!exam)return n4Launch()+writingFinder()+'<section class="panel test-panel"><div class="test-meta">'+html(scopeName)+' · 유형별 10문제</div><h2>어떤 방식으로 풀까요?</h2><div class="test-kinds">'+
-    Object.entries(examKinds).map(([kind,[title,desc]])=>'<button class="test-kind" data-exam="start" data-kind="'+kind+'"><strong>'+title+'</strong><span>'+desc+'</span>'+icon('right')+'</button>').join('')+'</div></section>';
+  if(!exam)return '<div class="exam-menu">'+n4Launch()+writingFinder()+'<section class="panel test-panel"><div class="test-meta">'+html(scopeName)+' · 유형별 10문제</div><h2>어떤 방식으로 풀까요?</h2><div class="test-kinds">'+
+    Object.entries(examKinds).map(([kind,[title,desc]])=>'<button class="test-kind" data-exam="start" data-kind="'+kind+'"><strong>'+title+'</strong><span>'+desc+'</span>'+icon('right')+'</button>').join('')+'</div></section></div>';
   const q=exam.questions[exam.index];
   if(!q)return examResult();
   const answer=exam.answers[exam.index], kind=q.kind;
